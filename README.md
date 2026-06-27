@@ -14,6 +14,17 @@ Early spike. The core read / validate / write pipeline is proven against the off
 - ✅ All three official sample files (Monthly / Annual / OnDemand) are schema-valid
 - ✅ Strongly-typed models (generated from the XSD) deserialize a real NRA sample
 - ✅ **Round-trip**: model → serialized XML stays schema-valid
+- ✅ Clean vendor-facing **builder** (`SaftDocumentBuilder`) assembles a `Header` from simple input
+- ⏭️ Building a *fully* schema-valid file from scratch is the next phase — see finding below
+
+### Key finding: the BG SAF-T schema is very strict
+
+Most elements are mandatory (`minOccurs=1`), even where empty values are allowed, and the generated
+`[Required]` annotations under-report this — the **XSD validator is the source of truth**. A valid file
+needs the full `Header` block **and** a populated `MasterFiles` section (≥1 `Account`, `Customer`,
+`Supplier`, `TaxTableEntry`, `UOMTableEntry`, `Product`) plus GL entries. This raises the build-out effort
+— and the product value, since vendors will not want to hand-assemble this. The next phase grows the
+builder section-by-section, driven by the validator.
 
 ## Target frameworks
 
