@@ -1,0 +1,5 @@
+# Generated code (xscgen output). Treat as generated and do not enforce
+# documentation/style rules here — these files are regenerated, not hand-edited.
+[*.cs]
+generated_code = true
+dotnet_diagnostic.CS1591.severity = none

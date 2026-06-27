@@ -1,0 +1,58 @@
+# Saft.Bg
+
+Embeddable .NET library to **generate and validate Bulgarian SAF-T** (НАП — Standard Audit File for Tax)
+documents against the official NRA schema **V_1.0.2**.
+
+Targeted at ERP / accounting software vendors and software houses that must add SAF-T reporting for the
+2026–2030 rollout (see `spec/`).
+
+## Status
+
+Early spike. The core read / validate / write pipeline is proven against the official NRA samples:
+
+- ✅ Official XSD **V_1.0.2** loads and compiles (1198 type/element definitions)
+- ✅ All three official sample files (Monthly / Annual / OnDemand) are schema-valid
+- ✅ Strongly-typed models (generated from the XSD) deserialize a real NRA sample
+- ✅ **Round-trip**: model → serialized XML stays schema-valid
+
+## Target frameworks
+
+Multi-targeted for maximum embeddability:
+
+- `netstandard2.0` — works in .NET Framework 4.6.1+, .NET Core 2+, .NET 5–9, Mono
+- `net8.0` — modern consumers
+
+## Architecture
+
+Clean-architecture layering inside a single embeddable package (ports + implementations, SOLID):
+
+```
+src/Saft.Bg/
+├─ Schema/ (Generated/)     # POCO models generated from the official XSD (xscgen)
+├─ Validation/
+│  ├─ ISaftValidator        # port
+│  ├─ SaftValidationResult / SaftValidationMessage   # value objects
+│  └─ Xsd/XsdSaftValidator  # XSD-schema validation strategy
+└─ Serialization/
+   ├─ ISaftReader / ISaftWriter        # ports (Interface Segregation)
+   └─ Xml/XmlSaftSerializer            # XmlSerializer-based implementation
+```
+
+A Schematron (business-rule) validator and a document-builder / nomenclature-mapping API are the next
+layers — that mapping is where the real domain value sits.
+
+## Specification
+
+The binding NRA artifacts live under `spec/official-V_1.0.2/` (XSD, sample XML, structure definition,
+format/reporting requirements). See `spec/README.md`. The spec evolves — re-check nra.bg before a release.
+
+## Build & test
+
+```bash
+dotnet build
+dotnet test
+```
+
+## License
+
+MIT

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- netstandard2.0 = max embeddability (.NET Framework 4.6.1+, .NET Core 2+, .NET 5-9, Mono);
+         net8.0 = modern consumers get newer BCL APIs + better perf -->
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- generated XSD code can be noisy; keep warnings non-fatal during the spike -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- NuGet package metadata (the product is shipped as a package to ERP/software vendors) -->
+  <PropertyGroup>
+    <PackageId>Saft.Bg</PackageId>
+    <Version>0.1.0-alpha</Version>
+    <Authors>Kostadin Damyanov</Authors>
+    <Description>Generate and validate Bulgarian SAF-T (НАП) files against the official NRA XSD V_1.0.2. Embeddable .NET library for ERP / accounting software vendors.</Description>
+    <PackageTags>saf-t;saft;nra;nap;bulgaria;tax;einvoicing;en16931;compliance</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryType>git</RepositoryType>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <!-- DataAnnotations (used by the generated schema models) ships in-box on net8.0,
+       but must be referenced as a package on netstandard2.0. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.ComponentModel.Annotations" Version="5.0.0" />
+  </ItemGroup>
+
+</Project>
