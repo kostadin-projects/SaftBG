@@ -13,6 +13,7 @@ namespace Saft.Bg.Building
     {
         private SaftHeaderInfo? _header;
         private readonly List<SaftAccount> _accounts = new List<SaftAccount>();
+        private readonly List<SaftCustomer> _customers = new List<SaftCustomer>();
 
         /// <inheritdoc />
         public ISaftDocumentBuilder WithHeader(SaftHeaderInfo header)
@@ -25,6 +26,13 @@ namespace Saft.Bg.Building
         public ISaftDocumentBuilder AddAccount(SaftAccount account)
         {
             _accounts.Add(Guard.NotNull(account, nameof(account)));
+            return this;
+        }
+
+        /// <inheritdoc />
+        public ISaftDocumentBuilder AddCustomer(SaftCustomer customer)
+        {
+            _customers.Add(Guard.NotNull(customer, nameof(customer)));
             return this;
         }
 
@@ -42,7 +50,7 @@ namespace Saft.Bg.Building
                 Header = MapHeader(header),
             };
 
-            if (_accounts.Count > 0)
+            if (_accounts.Count > 0 || _customers.Count > 0)
             {
                 audit.MasterFilesMonthly = MapMonthlyMasterFiles();
             }
@@ -58,7 +66,54 @@ namespace Saft.Bg.Building
                 monthly.GeneralLedgerAccounts.Add(MapAccount(account));
             }
 
+            foreach (var customer in _customers)
+            {
+                monthly.Customers.Add(MapCustomer(customer));
+            }
+
             return monthly;
+        }
+
+        private static CustomersCustomer MapCustomer(SaftCustomer c)
+        {
+            var customer = new CustomersCustomer
+            {
+                CompanyStructure = MapCompanyStructure(c.RegistrationNumber, c.Name, c.NameLatin, c.Address),
+                CustomerId = c.CustomerId,
+                AccountId = c.AccountId,
+            };
+            // Customers normally carry a debit balance.
+            customer.OpeningDebitBalanceValue = c.OpeningBalance;
+            customer.OpeningDebitBalanceValueSpecified = true;
+            customer.ClosingDebitBalanceValue = c.ClosingBalance;
+            customer.ClosingDebitBalanceValueSpecified = true;
+            return customer;
+        }
+
+        private static CompanyStructure MapCompanyStructure(
+            string registrationNumber, string name, string nameLatin, SaftAddress address)
+        {
+            // Name vs NameLatin is an xs:choice — provide exactly one. We use the (Cyrillic) Name.
+            var company = new CompanyStructure
+            {
+                RegistrationNumber = registrationNumber,
+                Name = name,
+            };
+            company.Address.Add(MapAddress(address));
+            return company;
+        }
+
+        private static AddressStructure MapAddress(SaftAddress address)
+        {
+            return new AddressStructure
+            {
+                StreetName = address.StreetName,
+                Number = address.Number,
+                City = address.City,
+                PostalCode = address.PostalCode,
+                Country = address.Country,
+                AddressType = MapAddressType(address.AddressType),
+            };
         }
 
         private static GeneralLedgerAccountsAccount MapAccount(SaftAccount a)
@@ -133,15 +188,7 @@ namespace Saft.Bg.Building
                 Name = c.Name,
             };
 
-            company.Address.Add(new AddressStructure
-            {
-                StreetName = c.Address.StreetName,
-                Number = c.Address.Number,
-                City = c.Address.City,
-                PostalCode = c.Address.PostalCode,
-                Country = c.Address.Country,
-                AddressType = MapAddressType(c.Address.AddressType),
-            });
+            company.Address.Add(MapAddress(c.Address));
 
             var contactPerson = new PersonNameStructure
             {

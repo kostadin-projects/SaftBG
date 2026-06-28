@@ -15,6 +15,9 @@ namespace Saft.Bg.Building
         /// <summary>Adds a chart-of-accounts entry to the monthly master files. Returns the same builder.</summary>
         ISaftDocumentBuilder AddAccount(SaftAccount account);
 
+        /// <summary>Adds a customer to the monthly master files. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddCustomer(SaftCustomer customer);
+
         /// <summary>Produces the assembled audit file.</summary>
         AuditFile Build();
     }
