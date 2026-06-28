@@ -18,6 +18,9 @@ namespace Saft.Bg.Building
         /// <summary>Adds a customer to the monthly master files. Returns the same builder.</summary>
         ISaftDocumentBuilder AddCustomer(SaftCustomer customer);
 
+        /// <summary>Adds a supplier to the monthly master files. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddSupplier(SaftSupplier supplier);
+
         /// <summary>Produces the assembled audit file.</summary>
         AuditFile Build();
     }

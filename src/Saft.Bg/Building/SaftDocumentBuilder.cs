@@ -14,6 +14,7 @@ namespace Saft.Bg.Building
         private SaftHeaderInfo? _header;
         private readonly List<SaftAccount> _accounts = new List<SaftAccount>();
         private readonly List<SaftCustomer> _customers = new List<SaftCustomer>();
+        private readonly List<SaftSupplier> _suppliers = new List<SaftSupplier>();
 
         /// <inheritdoc />
         public ISaftDocumentBuilder WithHeader(SaftHeaderInfo header)
@@ -37,6 +38,13 @@ namespace Saft.Bg.Building
         }
 
         /// <inheritdoc />
+        public ISaftDocumentBuilder AddSupplier(SaftSupplier supplier)
+        {
+            _suppliers.Add(Guard.NotNull(supplier, nameof(supplier)));
+            return this;
+        }
+
+        /// <inheritdoc />
         public AuditFile Build()
         {
             var header = _header
@@ -50,7 +58,7 @@ namespace Saft.Bg.Building
                 Header = MapHeader(header),
             };
 
-            if (_accounts.Count > 0 || _customers.Count > 0)
+            if (_accounts.Count > 0 || _customers.Count > 0 || _suppliers.Count > 0)
             {
                 audit.MasterFilesMonthly = MapMonthlyMasterFiles();
             }
@@ -71,7 +79,28 @@ namespace Saft.Bg.Building
                 monthly.Customers.Add(MapCustomer(customer));
             }
 
+            foreach (var supplier in _suppliers)
+            {
+                monthly.Suppliers.Add(MapSupplier(supplier));
+            }
+
             return monthly;
+        }
+
+        private static SuppliersSupplier MapSupplier(SaftSupplier s)
+        {
+            var supplier = new SuppliersSupplier
+            {
+                CompanyStructure = MapCompanyStructure(s.RegistrationNumber, s.Name, s.Name, s.Address),
+                SupplierId = s.SupplierId,
+                AccountId = s.AccountId,
+            };
+            // Suppliers normally carry a credit balance.
+            supplier.OpeningCreditBalanceValue = s.OpeningBalance;
+            supplier.OpeningCreditBalanceValueSpecified = true;
+            supplier.ClosingCreditBalanceValue = s.ClosingBalance;
+            supplier.ClosingCreditBalanceValueSpecified = true;
+            return supplier;
         }
 
         private static CustomersCustomer MapCustomer(SaftCustomer c)

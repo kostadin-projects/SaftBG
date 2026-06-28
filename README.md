@@ -20,9 +20,9 @@ Early spike. The core read / validate / write pipeline is proven against the off
   asset transactions) — proves the end-to-end generate path
 - ✅ **Monthly chart-of-accounts** builder section (`AddAccount` / `SaftAccount`) — the schema-valid
   `GeneralLedgerAccounts` block, including the NRA grouping nomenclature mapping (the core domain value)
-- ✅ **Monthly customers** section (`AddCustomer` / `SaftCustomer`) — schema-valid, incl. the nested
-  company structure (Name vs NameLatin is an `xs:choice` — one provided)
-- ⏭️ Next Monthly sections (validator-mapped): Suppliers, TaxTable, UOMTable, Products,
+- ✅ **Monthly customers & suppliers** sections (`AddCustomer` / `AddSupplier`) — schema-valid, incl.
+  the nested company structure (Name vs NameLatin is an `xs:choice` — one provided)
+- ⏭️ Next Monthly sections (validator-mapped): TaxTable, UOMTable, Products,
   then GeneralLedgerEntries + SourceDocumentsMonthly → first fully valid Monthly file
 
 ### Key finding: the BG SAF-T schema is very strict
