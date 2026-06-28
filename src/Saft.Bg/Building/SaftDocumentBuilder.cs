@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Saft.Bg.Schema;
 
@@ -11,6 +12,7 @@ namespace Saft.Bg.Building
     public sealed class SaftDocumentBuilder : ISaftDocumentBuilder
     {
         private SaftHeaderInfo? _header;
+        private readonly List<SaftAccount> _accounts = new List<SaftAccount>();
 
         /// <inheritdoc />
         public ISaftDocumentBuilder WithHeader(SaftHeaderInfo header)
@@ -20,18 +22,86 @@ namespace Saft.Bg.Building
         }
 
         /// <inheritdoc />
+        public ISaftDocumentBuilder AddAccount(SaftAccount account)
+        {
+            _accounts.Add(Guard.NotNull(account, nameof(account)));
+            return this;
+        }
+
+        /// <inheritdoc />
         public AuditFile Build()
         {
             var header = _header
                 ?? throw new InvalidOperationException("Header is required. Call WithHeader(...) before Build().");
 
-            // NOTE: A schema-valid SAF-T file also requires a populated MasterFiles section
-            // (≥1 Account, Customer, Supplier, TaxTableEntry, UOMTableEntry, Product) plus GL entries.
-            // The BG schema is very strict — that body is built out in the next phase.
-            return new AuditFile
+            // NOTE: A schema-valid Monthly file also requires the other master-file tables
+            // (Customers, Suppliers, TaxTable, UOMTable, Products) plus GL entries and source
+            // documents. Those sections are built out in subsequent steps.
+            var audit = new AuditFile
             {
                 Header = MapHeader(header),
             };
+
+            if (_accounts.Count > 0)
+            {
+                audit.MasterFilesMonthly = MapMonthlyMasterFiles();
+            }
+
+            return audit;
+        }
+
+        private MasterFilesMonthly MapMonthlyMasterFiles()
+        {
+            var monthly = new MasterFilesMonthly();
+            foreach (var account in _accounts)
+            {
+                monthly.GeneralLedgerAccounts.Add(MapAccount(account));
+            }
+
+            return monthly;
+        }
+
+        private static GeneralLedgerAccountsAccount MapAccount(SaftAccount a)
+        {
+            var account = new GeneralLedgerAccountsAccount
+            {
+                AccountId = a.AccountId,
+                AccountDescription = a.Description,
+                TaxpayerAccountId = a.TaxpayerAccountId,
+                GroupingCategory = a.GroupingCategory,
+                GroupingCode = a.GroupingCode,
+                AccountType = MapAccountType(a.AccountType),
+            };
+
+            // Balances are a debit/credit choice; passive accounts carry credit balances,
+            // active and bifunctional accounts carry debit balances.
+            if (a.AccountType == SaftAccountType.Passive)
+            {
+                account.OpeningCreditBalanceValue = a.OpeningBalance;
+                account.OpeningCreditBalanceValueSpecified = true;
+                account.ClosingCreditBalanceValue = a.ClosingBalance;
+                account.ClosingCreditBalanceValueSpecified = true;
+            }
+            else
+            {
+                account.OpeningDebitBalanceValue = a.OpeningBalance;
+                account.OpeningDebitBalanceValueSpecified = true;
+                account.ClosingDebitBalanceValue = a.ClosingBalance;
+                account.ClosingDebitBalanceValueSpecified = true;
+            }
+
+            return account;
+        }
+
+        private static GeneralLedgerAccountsAccountAccountType MapAccountType(SaftAccountType type)
+        {
+            switch (type)
+            {
+                case SaftAccountType.Active: return GeneralLedgerAccountsAccountAccountType.Active;
+                case SaftAccountType.Passive: return GeneralLedgerAccountsAccountAccountType.Passive;
+                case SaftAccountType.Bifunctional: return GeneralLedgerAccountsAccountAccountType.Bifunctional;
+                default: throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown account type.");
+            }
         }
 
         private static AuditFileHeader MapHeader(SaftHeaderInfo h)

@@ -12,6 +12,9 @@ namespace Saft.Bg.Building
         /// <summary>Sets the document header. Returns the same builder for chaining.</summary>
         ISaftDocumentBuilder WithHeader(SaftHeaderInfo header);
 
+        /// <summary>Adds a chart-of-accounts entry to the monthly master files. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddAccount(SaftAccount account);
+
         /// <summary>Produces the assembled audit file.</summary>
         AuditFile Build();
     }

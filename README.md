@@ -18,7 +18,10 @@ Early spike. The core read / validate / write pipeline is proven against the off
   from simple input (validator-driven; the complete strict Header block validates)
 - ✅ **First fully schema-valid SAF-T file built from scratch** (Annual document: fixed assets +
   asset transactions) — proves the end-to-end generate path
-- ⏭️ Next: a clean builder API for the document **body**, focused on the **Monthly** document (the product)
+- ✅ **Monthly chart-of-accounts** builder section (`AddAccount` / `SaftAccount`) — the schema-valid
+  `GeneralLedgerAccounts` block, including the NRA grouping nomenclature mapping (the core domain value)
+- ⏭️ Next Monthly sections (validator-mapped): Customers, Suppliers, TaxTable, UOMTable, Products,
+  then GeneralLedgerEntries + SourceDocumentsMonthly → first fully valid Monthly file
 
 ### Key finding: the BG SAF-T schema is very strict
 
