@@ -16,7 +16,9 @@ Early spike. The core read / validate / write pipeline is proven against the off
 - ✅ **Round-trip**: model → serialized XML stays schema-valid
 - ✅ Clean vendor-facing **builder** (`SaftDocumentBuilder`) assembles a **fully schema-valid Header**
   from simple input (validator-driven; the complete strict Header block validates)
-- ⏭️ Building out the document **body** (MasterFiles + source documents) is the next phase — see finding below
+- ✅ **First fully schema-valid SAF-T file built from scratch** (Annual document: fixed assets +
+  asset transactions) — proves the end-to-end generate path
+- ⏭️ Next: a clean builder API for the document **body**, focused on the **Monthly** document (the product)
 
 ### Key finding: the BG SAF-T schema is very strict
 
