@@ -32,7 +32,8 @@ public sealed class SaftDocumentBuilderTests
             taxNumber: "BG201234567",
             contactFirstName: "Иван",
             contactLastName: "Иванов",
-            beneficialOwnerName: "Иван Иванов"),
+            beneficialOwnerName: "Иван Иванов",
+            bankAccount: new SaftBankAccount(iban: "BG80BNBG96611020345678")),
         period: SaftReportingPeriod.Month(2026, 1));
 
     [Fact]
@@ -46,11 +47,12 @@ public sealed class SaftDocumentBuilderTests
         Assert.Equal("Примерна Фирма ЕООД", audit.Header.Company.Name);
     }
 
-    [Fact(Skip = "Next phase: full-document validity requires a populated MasterFiles section " +
-                 "(>=1 Account/Customer/Supplier/TaxTableEntry/UOMTableEntry/Product) + GL entries, and the " +
-                 "complete strict Header block. The BG SAF-T schema marks most elements mandatory.")]
-    public void Built_header_is_schema_valid()
+    [Fact]
+    public void Built_document_header_is_schema_valid()
     {
+        // The whole Header block built from clean input must be schema-valid. The document as a whole
+        // is intentionally still missing its body (MasterFiles + source documents), so the only
+        // tolerated schema error is the AuditFile-level "needs a MasterFiles section" one.
         ISaftDocumentBuilder builder = new SaftDocumentBuilder();
         var serializer = new XmlSaftSerializer();
         ISaftValidator validator = XsdSaftValidator.FromSchemaFile(TestPaths.Xsd);
@@ -63,14 +65,18 @@ public sealed class SaftDocumentBuilderTests
 
         var result = validator.Validate(stream);
 
-        foreach (var msg in result.Messages.Take(30))
+        var headerErrors = result.Errors
+            .Where(e => !e.Message.Contains("MasterFiles"))
+            .ToList();
+
+        foreach (var msg in headerErrors)
         {
             _output.WriteLine(msg.ToString());
         }
 
         Assert.True(
-            result.IsValid,
-            $"Built header had {result.Errors.Count} schema error(s); first: " +
-            (result.Errors.FirstOrDefault()?.ToString() ?? "<none>"));
+            headerErrors.Count == 0,
+            $"Header produced {headerErrors.Count} unexpected schema error(s); first: " +
+            (headerErrors.FirstOrDefault()?.ToString() ?? "<none>"));
     }
 }

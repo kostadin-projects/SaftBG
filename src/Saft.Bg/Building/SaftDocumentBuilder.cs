@@ -73,19 +73,26 @@ namespace Saft.Bg.Building
                 AddressType = MapAddressType(c.Address.AddressType),
             });
 
-            company.Contact.Add(new ContactInformationStructure
+            var contactPerson = new PersonNameStructure
             {
-                ContactPerson = new PersonNameStructure
-                {
-                    FirstName = c.ContactFirstName,
-                    LastName = c.ContactLastName,
-                },
-            });
+                FirstName = c.ContactFirstName,
+                LastName = c.ContactLastName,
+            };
+            // OtherTitles is schema-mandatory (>=1); no business value here, so emit a placeholder.
+            contactPerson.OtherTitles.Add("-");
+            company.Contact.Add(new ContactInformationStructure { ContactPerson = contactPerson });
 
             company.TaxRegistration.Add(new TaxIdStructure
             {
                 TaxRegistrationNumber = c.TaxRegistrationNumber,
                 TaxNumber = c.TaxNumber,
+            });
+
+            // BankAccount is a choice: IBAN branch (used here) vs AccountNumber + SortCode branch.
+            company.BankAccount.Add(new BankAccountStructure
+            {
+                IbanNumber = c.BankAccount.Iban,
+                AccountName = c.BankAccount.AccountName,
             });
 
             return company;
@@ -99,6 +106,16 @@ namespace Saft.Bg.Building
                 IsPartOfGroup = OwnershipStructureIsPartOfGroup.Item2,
             };
             ownership.BeneficialOwnerNameCyrillicBg.Add(c.BeneficialOwnerName);
+
+            // The ultimate-owner block is schema-mandatory. For a stand-alone company the company is
+            // its own ultimate owner; foreign fields are placeholders pending a proper ownership model.
+            // TODO: model beneficial/ultimate ownership disclosure as first-class input.
+            ownership.UltimateOwnerNameCyrillicBg.Add(c.BeneficialOwnerName);
+            ownership.UltimateOwnerUicbg.Add(c.RegistrationNumber);
+            ownership.UltimateOwnerNameCyrillicForeign.Add(c.BeneficialOwnerName);
+            ownership.UltimateOwnerNameLatinForeign.Add(c.BeneficialOwnerName);
+            ownership.CountryForeign.Add(c.Address.Country);
+
             return ownership;
         }
 

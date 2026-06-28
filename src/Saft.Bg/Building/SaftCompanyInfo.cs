@@ -16,6 +16,7 @@ namespace Saft.Bg.Building
         /// <param name="contactFirstName">First name of the company contact person (required by SAF-T).</param>
         /// <param name="contactLastName">Last name of the company contact person (required by SAF-T).</param>
         /// <param name="beneficialOwnerName">Beneficial owner name in Cyrillic (required by SAF-T).</param>
+        /// <param name="bankAccount">Company bank account (required by SAF-T).</param>
         public SaftCompanyInfo(
             string registrationNumber,
             string name,
@@ -24,7 +25,8 @@ namespace Saft.Bg.Building
             string taxNumber,
             string contactFirstName,
             string contactLastName,
-            string beneficialOwnerName)
+            string beneficialOwnerName,
+            SaftBankAccount bankAccount)
         {
             RegistrationNumber = Guard.NotNullOrWhiteSpace(registrationNumber, nameof(registrationNumber));
             Name = Guard.NotNullOrWhiteSpace(name, nameof(name));
@@ -34,6 +36,7 @@ namespace Saft.Bg.Building
             ContactFirstName = Guard.NotNullOrWhiteSpace(contactFirstName, nameof(contactFirstName));
             ContactLastName = Guard.NotNullOrWhiteSpace(contactLastName, nameof(contactLastName));
             BeneficialOwnerName = Guard.NotNullOrWhiteSpace(beneficialOwnerName, nameof(beneficialOwnerName));
+            BankAccount = Guard.NotNull(bankAccount, nameof(bankAccount));
         }
 
         /// <summary>Company registration number (ЕИК / UIC).</summary>
@@ -59,5 +62,8 @@ namespace Saft.Bg.Building
 
         /// <summary>Beneficial owner name (Cyrillic).</summary>
         public string BeneficialOwnerName { get; }
+
+        /// <summary>Company bank account.</summary>
+        public SaftBankAccount BankAccount { get; }
     }
 }
