@@ -15,6 +15,7 @@ namespace Saft.Bg.Building
         private readonly List<SaftAccount> _accounts = new List<SaftAccount>();
         private readonly List<SaftCustomer> _customers = new List<SaftCustomer>();
         private readonly List<SaftSupplier> _suppliers = new List<SaftSupplier>();
+        private readonly List<SaftTaxCode> _taxCodes = new List<SaftTaxCode>();
 
         /// <inheritdoc />
         public ISaftDocumentBuilder WithHeader(SaftHeaderInfo header)
@@ -45,6 +46,13 @@ namespace Saft.Bg.Building
         }
 
         /// <inheritdoc />
+        public ISaftDocumentBuilder AddTaxCode(SaftTaxCode taxCode)
+        {
+            _taxCodes.Add(Guard.NotNull(taxCode, nameof(taxCode)));
+            return this;
+        }
+
+        /// <inheritdoc />
         public AuditFile Build()
         {
             var header = _header
@@ -58,7 +66,7 @@ namespace Saft.Bg.Building
                 Header = MapHeader(header),
             };
 
-            if (_accounts.Count > 0 || _customers.Count > 0 || _suppliers.Count > 0)
+            if (_accounts.Count > 0 || _customers.Count > 0 || _suppliers.Count > 0 || _taxCodes.Count > 0)
             {
                 audit.MasterFilesMonthly = MapMonthlyMasterFiles();
             }
@@ -84,7 +92,29 @@ namespace Saft.Bg.Building
                 monthly.Suppliers.Add(MapSupplier(supplier));
             }
 
+            foreach (var taxCode in _taxCodes)
+            {
+                monthly.TaxTable.Add(MapTaxCode(taxCode));
+            }
+
             return monthly;
+        }
+
+        private static TaxTableTaxTableEntry MapTaxCode(SaftTaxCode t)
+        {
+            var entry = new TaxTableTaxTableEntry
+            {
+                TaxType = t.TaxType,
+                Description = t.Description,
+            };
+            entry.TaxCodeDetails.Add(new TaxTableTaxTableEntryTaxCodeDetails
+            {
+                TaxCode = t.TaxCode,
+                Description = t.Description,
+                TaxPercentageValue = t.TaxPercentage,
+                TaxPercentageValueSpecified = true,
+            });
+            return entry;
         }
 
         private static SuppliersSupplier MapSupplier(SaftSupplier s)

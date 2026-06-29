@@ -21,6 +21,9 @@ namespace Saft.Bg.Building
         /// <summary>Adds a supplier to the monthly master files. Returns the same builder.</summary>
         ISaftDocumentBuilder AddSupplier(SaftSupplier supplier);
 
+        /// <summary>Adds a tax code to the monthly tax table. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddTaxCode(SaftTaxCode taxCode);
+
         /// <summary>Produces the assembled audit file.</summary>
         AuditFile Build();
     }
