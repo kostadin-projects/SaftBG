@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Saft.Bg.Nomenclatures;
 
 namespace Saft.Bg.Building
 {
@@ -38,6 +39,12 @@ namespace Saft.Bg.Building
             AccountId = Guard.NotNullOrWhiteSpace(accountId, nameof(accountId));
             InvoiceDate = invoiceDate;
             InvoiceType = Guard.NotNullOrWhiteSpace(invoiceType, nameof(invoiceType));
+            if (!NraInvoiceTypes.IsKnown(InvoiceType))
+            {
+                throw new ArgumentException(
+                    $"'{InvoiceType}' is not a known NRA invoice-type code (see NraInvoiceTypes).",
+                    nameof(invoiceType));
+            }
             SourceId = Guard.NotNullOrWhiteSpace(sourceId, nameof(sourceId));
             TransactionId = Guard.NotNullOrWhiteSpace(transactionId, nameof(transactionId));
             Lines = new ReadOnlyCollection<SaftInvoiceLine>(Guard.NotNull(lines, nameof(lines)).ToList());

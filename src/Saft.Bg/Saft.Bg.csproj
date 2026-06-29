@@ -31,4 +31,11 @@
     <PackageReference Include="System.ComponentModel.Annotations" Version="5.0.0" />
   </ItemGroup>
 
+  <!-- NRA nomenclature data (chart-of-accounts taxonomy) embedded for runtime lookup/validation. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Nomenclatures\Data\nra-accounts.csv">
+      <LogicalName>Saft.Bg.Nomenclatures.Data.nra-accounts.csv</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
 </Project>

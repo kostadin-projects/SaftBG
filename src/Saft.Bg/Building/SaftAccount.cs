@@ -1,4 +1,5 @@
 using System;
+using Saft.Bg.Nomenclatures;
 
 namespace Saft.Bg.Building
 {
@@ -37,6 +38,14 @@ namespace Saft.Bg.Building
             TaxpayerAccountId = Guard.NotNullOrWhiteSpace(taxpayerAccountId, nameof(taxpayerAccountId));
             GroupingCategory = Guard.NotNullOrWhiteSpace(groupingCategory, nameof(groupingCategory));
             GroupingCode = Guard.NotNullOrWhiteSpace(groupingCode, nameof(groupingCode));
+            if (!NraAccounts.IsKnown(GroupingCode))
+            {
+                throw new ArgumentException(
+                    $"'{GroupingCode}' is not a known NRA account grouping code. " +
+                    "GroupingCode must map the account to the NRA standardized chart of accounts (see NraAccounts).",
+                    nameof(groupingCode));
+            }
+
             AccountType = accountType;
             OpeningBalance = openingBalance;
             ClosingBalance = closingBalance;

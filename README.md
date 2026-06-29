@@ -29,6 +29,9 @@ Early spike. The core read / validate / write pipeline is proven against the off
   `AddPurchaseInvoice` / `AddPayment`), with computed document/section totals
 - ✅ **A complete Monthly document is fully schema-valid, built from scratch** — six master tables +
   GL entries + corresponding-accounts report + source documents, validated against the official NRA XSD
+- ✅ **NRA nomenclatures** (the domain moat): the standardized chart-of-accounts taxonomy (360 codes,
+  embedded from the official НАП data) plus invoice-type and VAT tax-type code lists, with validation —
+  e.g. an `Account` is rejected if its `GroupingCode` is not a known NRA account
 
 ### Key finding: the BG SAF-T schema is very strict
 
