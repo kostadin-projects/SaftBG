@@ -33,6 +33,9 @@ namespace Saft.Bg.Building
         /// <summary>Adds a general-ledger journal (with its entries) to the monthly document. Returns the same builder.</summary>
         ISaftDocumentBuilder AddJournal(SaftJournal journal);
 
+        /// <summary>Adds a line to the corresponding-accounts report. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddCorrespondingAccount(SaftCorrespondingAccount correspondingAccount);
+
         /// <summary>Produces the assembled audit file.</summary>
         AuditFile Build();
     }

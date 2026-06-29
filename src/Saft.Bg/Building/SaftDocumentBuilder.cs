@@ -19,6 +19,7 @@ namespace Saft.Bg.Building
         private readonly List<SaftUnitOfMeasure> _unitsOfMeasure = new List<SaftUnitOfMeasure>();
         private readonly List<SaftProduct> _products = new List<SaftProduct>();
         private readonly List<SaftJournal> _journals = new List<SaftJournal>();
+        private readonly List<SaftCorrespondingAccount> _correspondingAccounts = new List<SaftCorrespondingAccount>();
 
         private const string DefaultCurrency = "EUR";
 
@@ -79,6 +80,13 @@ namespace Saft.Bg.Building
         }
 
         /// <inheritdoc />
+        public ISaftDocumentBuilder AddCorrespondingAccount(SaftCorrespondingAccount correspondingAccount)
+        {
+            _correspondingAccounts.Add(Guard.NotNull(correspondingAccount, nameof(correspondingAccount)));
+            return this;
+        }
+
+        /// <inheritdoc />
         public AuditFile Build()
         {
             var header = _header
@@ -103,7 +111,41 @@ namespace Saft.Bg.Building
                 audit.GeneralLedgerEntries = MapGeneralLedgerEntries();
             }
 
+            foreach (var correspondingAccount in _correspondingAccounts)
+            {
+                audit.CorrespondingAccountsReport.Add(MapCorrespondingAccount(correspondingAccount, header));
+            }
+
             return audit;
+        }
+
+        private static CorrespondingAccountsReportCorrespondingAccountReport MapCorrespondingAccount(
+            SaftCorrespondingAccount c, SaftHeaderInfo header)
+        {
+            var report = new CorrespondingAccountsReportCorrespondingAccountReport
+            {
+                LineNo = c.LineNo,
+                Period = header.Period.StartMonth.ToString(CultureInfo.InvariantCulture),
+                PeriodYear = header.Period.StartYear.ToString(CultureInfo.InvariantCulture),
+                AccountId = c.AccountId,
+                DebitOpeningBalance = c.OpeningDebit,
+                CreditOpeningBalance = c.OpeningCredit,
+                TotalDebitClosingBalance = c.ClosingDebit,
+                TotalCreditClosingBalance = c.ClosingCredit,
+            };
+
+            foreach (var entry in c.Entries)
+            {
+                report.CorrespondingAccountStructure.Add(
+                    new CorrespondingAccountsReportCorrespondingAccountReportCorrespondingAccountStructure
+                    {
+                        CorrespondingAccountId = entry.CorrespondingAccountId,
+                        DebitTurnover = entry.DebitTurnover,
+                        CreditTurnover = entry.CreditTurnover,
+                    });
+            }
+
+            return report;
         }
 
         private GeneralLedgerEntries MapGeneralLedgerEntries()
@@ -154,22 +196,31 @@ namespace Saft.Bg.Building
                 TransactionDate = e.TransactionDate,
                 SourceId = e.SourceId,
                 Description = e.Description,
+                // CustomerID/SupplierID are schema-mandatory at transaction level; empty for a
+                // plain GL transaction with no single counterparty.
+                CustomerId = string.Empty,
+                SupplierId = string.Empty,
             };
 
             foreach (var line in e.Lines)
             {
-                transaction.TransactionLine.Add(MapTransactionLine(line));
+                transaction.TransactionLine.Add(MapTransactionLine(line, e.SourceId));
             }
 
             return transaction;
         }
 
-        private static GeneralLedgerEntriesJournalTransactionTransactionLine MapTransactionLine(SaftJournalLine line)
+        private static GeneralLedgerEntriesJournalTransactionTransactionLine MapTransactionLine(
+            SaftJournalLine line, string sourceDocumentId)
         {
             var mapped = new GeneralLedgerEntriesJournalTransactionTransactionLine
             {
                 RecordId = line.RecordId,
                 AccountId = line.AccountId,
+                TaxpayerAccountId = line.AccountId,
+                SourceDocumentId = sourceDocumentId,
+                CustomerId = string.Empty,
+                SupplierId = string.Empty,
                 Description = line.Description,
             };
 
@@ -181,6 +232,14 @@ namespace Saft.Bg.Building
             {
                 mapped.CreditAmount = MapAmount(line.Credit);
             }
+
+            // TaxInformation is schema-mandatory per line.
+            mapped.TaxInformation.Add(new TaxInformationStructure
+            {
+                TaxType = line.TaxType,
+                TaxCode = line.TaxCode,
+                TaxAmount = MapAmount(line.TaxAmount),
+            });
 
             return mapped;
         }
