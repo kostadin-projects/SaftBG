@@ -94,7 +94,7 @@ public sealed class MonthlyDocumentTests
             .AddPayment(new SaftPayment(
                 paymentRefNo: "PAY-1",
                 transactionId: "T1",
-                paymentMethod: "BANK",
+                paymentMethod: "03",
                 paymentDate: new DateTime(2026, 1, 16),
                 sourceId: "AcmeERP",
                 accountId: "501",

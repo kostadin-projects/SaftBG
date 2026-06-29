@@ -54,4 +54,20 @@ public sealed class NomenclaturesTests
         Assert.True(NraVatTaxTypes.IsKnown(NraVatTaxTypes.VatRegistered));
         Assert.False(NraVatTaxTypes.IsKnown("000000"));
     }
+
+    [Fact]
+    public void Payment_methods_nomenclature_is_validated()
+    {
+        Assert.True(NraPaymentMethods.IsKnown(NraPaymentMethods.Cashless));
+        Assert.False(NraPaymentMethods.IsKnown("BANK"));
+    }
+
+    [Fact]
+    public void Payment_with_unknown_method_is_rejected()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => new SaftPayment(
+            "PAY-1", "T1", paymentMethod: "BANK", new DateTime(2026, 1, 1),
+            "src", "501", 100m, isDebit: true, "Плащане"));
+        Assert.Contains("payment-method", ex.Message);
+    }
 }

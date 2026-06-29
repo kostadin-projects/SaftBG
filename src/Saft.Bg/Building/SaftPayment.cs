@@ -1,4 +1,5 @@
 using System;
+using Saft.Bg.Nomenclatures;
 
 namespace Saft.Bg.Building
 {
@@ -38,6 +39,12 @@ namespace Saft.Bg.Building
             PaymentRefNo = Guard.NotNullOrWhiteSpace(paymentRefNo, nameof(paymentRefNo));
             TransactionId = Guard.NotNullOrWhiteSpace(transactionId, nameof(transactionId));
             PaymentMethod = Guard.NotNullOrWhiteSpace(paymentMethod, nameof(paymentMethod));
+            if (!NraPaymentMethods.IsKnown(PaymentMethod))
+            {
+                throw new ArgumentException(
+                    $"'{PaymentMethod}' is not a known NRA payment-method code (see NraPaymentMethods).",
+                    nameof(paymentMethod));
+            }
             PaymentDate = paymentDate;
             SourceId = Guard.NotNullOrWhiteSpace(sourceId, nameof(sourceId));
             AccountId = Guard.NotNullOrWhiteSpace(accountId, nameof(accountId));

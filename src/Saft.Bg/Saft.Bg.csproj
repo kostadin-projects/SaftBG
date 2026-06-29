@@ -21,9 +21,15 @@
     <Description>Generate and validate Bulgarian SAF-T (НАП) files against the official NRA XSD V_1.0.2. Embeddable .NET library for ERP / accounting software vendors.</Description>
     <PackageTags>saf-t;saft;nra;nap;bulgaria;tax;einvoicing;en16931;compliance</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/kostadin85/SaftBG</RepositoryUrl>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <!-- DataAnnotations (used by the generated schema models) ships in-box on net8.0,
        but must be referenced as a package on netstandard2.0. -->
