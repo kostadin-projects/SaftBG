@@ -36,6 +36,12 @@ namespace Saft.Bg.Building
         /// <summary>Adds a line to the corresponding-accounts report. Returns the same builder.</summary>
         ISaftDocumentBuilder AddCorrespondingAccount(SaftCorrespondingAccount correspondingAccount);
 
+        /// <summary>Adds a sales invoice to the monthly source documents. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddSalesInvoice(SaftInvoice invoice);
+
+        /// <summary>Adds a purchase invoice to the monthly source documents. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddPurchaseInvoice(SaftInvoice invoice);
+
         /// <summary>Produces the assembled audit file.</summary>
         AuditFile Build();
     }

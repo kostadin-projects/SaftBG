@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Saft.Bg.Schema;
 
 namespace Saft.Bg.Building
@@ -20,6 +21,8 @@ namespace Saft.Bg.Building
         private readonly List<SaftProduct> _products = new List<SaftProduct>();
         private readonly List<SaftJournal> _journals = new List<SaftJournal>();
         private readonly List<SaftCorrespondingAccount> _correspondingAccounts = new List<SaftCorrespondingAccount>();
+        private readonly List<SaftInvoice> _salesInvoices = new List<SaftInvoice>();
+        private readonly List<SaftInvoice> _purchaseInvoices = new List<SaftInvoice>();
 
         private const string DefaultCurrency = "EUR";
 
@@ -87,6 +90,20 @@ namespace Saft.Bg.Building
         }
 
         /// <inheritdoc />
+        public ISaftDocumentBuilder AddSalesInvoice(SaftInvoice invoice)
+        {
+            _salesInvoices.Add(Guard.NotNull(invoice, nameof(invoice)));
+            return this;
+        }
+
+        /// <inheritdoc />
+        public ISaftDocumentBuilder AddPurchaseInvoice(SaftInvoice invoice)
+        {
+            _purchaseInvoices.Add(Guard.NotNull(invoice, nameof(invoice)));
+            return this;
+        }
+
+        /// <inheritdoc />
         public AuditFile Build()
         {
             var header = _header
@@ -116,7 +133,120 @@ namespace Saft.Bg.Building
                 audit.CorrespondingAccountsReport.Add(MapCorrespondingAccount(correspondingAccount, header));
             }
 
+            if (_salesInvoices.Count > 0 || _purchaseInvoices.Count > 0)
+            {
+                audit.SourceDocumentsMonthly = MapSourceDocuments(header);
+            }
+
             return audit;
+        }
+
+        private SourceDocumentsMonthly MapSourceDocuments(SaftHeaderInfo header)
+        {
+            var sales = new SalesInvoices
+            {
+                NumberOfEntries = _salesInvoices.Count.ToString(CultureInfo.InvariantCulture),
+                TotalDebit = 0m,
+                TotalCredit = _salesInvoices.SelectMany(i => i.Lines).Sum(l => l.LineAmount),
+            };
+            foreach (var invoice in _salesInvoices)
+            {
+                sales.Invoice.Add(MapInvoice(invoice, header));
+            }
+
+            var purchases = new PurchaseInvoices
+            {
+                NumberOfEntries = _purchaseInvoices.Count.ToString(CultureInfo.InvariantCulture),
+                TotalDebit = _purchaseInvoices.SelectMany(i => i.Lines).Sum(l => l.LineAmount),
+                TotalCredit = 0m,
+            };
+            foreach (var invoice in _purchaseInvoices)
+            {
+                purchases.Invoice.Add(MapInvoice(invoice, header));
+            }
+
+            // NOTE: the Payments section is also schema-required; modelled in a later step.
+            return new SourceDocumentsMonthly
+            {
+                SalesInvoices = sales,
+                PurchaseInvoices = purchases,
+            };
+        }
+
+        private static InvoiceStructure MapInvoice(SaftInvoice inv, SaftHeaderInfo header)
+        {
+            var invoice = new InvoiceStructure
+            {
+                InvoiceNo = inv.InvoiceNo,
+                CustomerInfo = new InvoiceStructureCustomerInfo
+                {
+                    CustomerId = inv.CustomerId,
+                    Name = inv.CustomerName,
+                    BillingAddress = MapAddress(inv.CustomerAddress),
+                },
+                AccountId = inv.AccountId,
+                BranchStoreNumber = "0",
+                Period = inv.InvoiceDate.Month.ToString(CultureInfo.InvariantCulture),
+                PeriodYear = inv.InvoiceDate.Year.ToString(CultureInfo.InvariantCulture),
+                InvoiceDate = inv.InvoiceDate,
+                InvoiceType = inv.InvoiceType,
+                SourceId = inv.SourceId,
+                GlPostingDate = inv.InvoiceDate,
+                BatchId = "0",
+                SystemId = inv.InvoiceNo,
+                TransactionId = inv.TransactionId,
+            };
+
+            foreach (var line in inv.Lines)
+            {
+                invoice.InvoiceLine.Add(MapInvoiceLine(line));
+            }
+
+            invoice.InvoiceDocumentTotals = MapInvoiceTotals(inv);
+            return invoice;
+        }
+
+        private static InvoiceStructureInvoiceLine MapInvoiceLine(SaftInvoiceLine line)
+        {
+            var mapped = new InvoiceStructureInvoiceLine
+            {
+                LineNumber = line.LineNumber,
+                AccountId = line.AccountId,
+                GoodsServicesId = line.GoodsServicesId,
+                ProductCode = line.ProductCode,
+                ProductDescription = line.ProductDescription,
+                Quantity = line.Quantity,
+                InvoiceUom = line.UnitOfMeasure,
+                UnitPrice = line.UnitPrice,
+                Description = line.ProductDescription,
+                InvoiceLineAmount = MapAmount(line.LineAmount),
+                DebitCreditIndicator = InvoiceStructureInvoiceLineDebitCreditIndicator.C,
+            };
+            mapped.TaxInformation.Add(new TaxInformationStructure
+            {
+                TaxType = line.TaxType,
+                TaxCode = line.TaxCode,
+                TaxAmount = MapAmount(line.TaxAmount),
+            });
+            return mapped;
+        }
+
+        private static InvoiceStructureInvoiceDocumentTotals MapInvoiceTotals(SaftInvoice inv)
+        {
+            decimal net = inv.Lines.Sum(l => l.LineAmount);
+            decimal tax = inv.Lines.Sum(l => l.TaxAmount);
+            var totals = new InvoiceStructureInvoiceDocumentTotals
+            {
+                NetTotal = net,
+                GrossTotal = net + tax,
+            };
+            totals.TaxInformationTotals.Add(new TaxInformationStructure
+            {
+                TaxType = inv.Lines[0].TaxType,
+                TaxCode = inv.Lines[0].TaxCode,
+                TaxAmount = MapAmount(tax),
+            });
+            return totals;
         }
 
         private static CorrespondingAccountsReportCorrespondingAccountReport MapCorrespondingAccount(

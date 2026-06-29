@@ -60,15 +60,45 @@ public sealed class MonthlyDocumentTests
                 new SaftCorrespondingAccountEntry("702", 100m, 0m),
                 new SaftCorrespondingAccountEntry("4532", 20m, 0m),
             }))
+            // source documents (sales invoice)
+            .AddSalesInvoice(new SaftInvoice(
+                invoiceNo: "1003",
+                customerId: "CUST-1",
+                customerName: "Клиент ООД",
+                customerAddress: new SaftAddress("ул. Клиентска", "5", "Пловдив", "4000"),
+                accountId: "411",
+                invoiceDate: new DateTime(2026, 1, 14),
+                invoiceType: "01",
+                sourceId: "AcmeERP",
+                transactionId: "T1",
+                lines: new[]
+                {
+                    new SaftInvoiceLine("1", "702", "P-1", "Тестов продукт", "1",
+                        1m, "бр", 100m, 100m, "ДДС", "1", 20m),
+                }))
+            .AddPurchaseInvoice(new SaftInvoice(
+                invoiceNo: "P-2001",
+                customerId: "SUP-1",
+                customerName: "Доставчик ООД",
+                customerAddress: new SaftAddress("ул. Доставчишка", "9", "Варна", "9000"),
+                accountId: "401",
+                invoiceDate: new DateTime(2026, 1, 20),
+                invoiceType: "01",
+                sourceId: "AcmeERP",
+                transactionId: "T1",
+                lines: new[]
+                {
+                    new SaftInvoiceLine("1", "601", "P-1", "Материали", "1",
+                        2m, "бр", 50m, 100m, "ДДС", "1", 20m),
+                }))
             .Build();
     }
 
     [Fact]
-    public void Monthly_document_is_valid_except_source_documents()
+    public void Monthly_document_is_valid_except_payments()
     {
-        // Everything except the SourceDocumentsMonthly (invoices) section is built. Assert the ONLY
-        // remaining schema gap is that section — i.e. all six master tables, the general-ledger
-        // entries (with per-line tax) and the corresponding-accounts report are schema-valid.
+        // Six master tables + GL entries + corresponding-accounts report + sales & purchase invoices.
+        // The only remaining schema gap is the Payments section (modelled in the next step).
         AuditFile audit = BuildFullMonthly();
 
         var serializer = new XmlSaftSerializer();
@@ -79,7 +109,7 @@ public sealed class MonthlyDocumentTests
         var result = XsdSaftValidator.FromSchemaFile(TestPaths.Xsd).Validate(stream);
 
         var unexpected = result.Errors
-            .Where(e => !e.Message.Contains("SourceDocumentsMonthly"))
+            .Where(e => !e.Message.Contains("Payment"))
             .ToList();
 
         foreach (var e in unexpected)
@@ -89,7 +119,7 @@ public sealed class MonthlyDocumentTests
 
         Assert.True(
             unexpected.Count == 0,
-            $"Unexpected (non-SourceDocuments) schema error(s): {unexpected.Count}; first: " +
+            $"Unexpected (non-Payments) schema error(s): {unexpected.Count}; first: " +
             (unexpected.FirstOrDefault()?.ToString() ?? "<none>"));
     }
 }
