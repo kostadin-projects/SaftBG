@@ -65,8 +65,9 @@ src/Saft.Bg/
    └─ Xml/XmlSaftSerializer            # XmlSerializer-based implementation
 ```
 
-A Schematron (business-rule) validator and a document-builder / nomenclature-mapping API are the next
-layers — that mapping is where the real domain value sits.
+Two `ISaftValidator` strategies ship today — `Xsd/XsdSaftValidator` (schema structure) and
+`BusinessRules/BusinessRulesSaftValidator` (cross-field rules the XSD can't express: double-entry
+balance, control-total reconciliation, entry counts) — combined via `CompositeSaftValidator`.
 
 ## Specification
 
