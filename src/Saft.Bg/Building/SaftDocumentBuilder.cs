@@ -16,6 +16,8 @@ namespace Saft.Bg.Building
         private readonly List<SaftCustomer> _customers = new List<SaftCustomer>();
         private readonly List<SaftSupplier> _suppliers = new List<SaftSupplier>();
         private readonly List<SaftTaxCode> _taxCodes = new List<SaftTaxCode>();
+        private readonly List<SaftUnitOfMeasure> _unitsOfMeasure = new List<SaftUnitOfMeasure>();
+        private readonly List<SaftProduct> _products = new List<SaftProduct>();
 
         /// <inheritdoc />
         public ISaftDocumentBuilder WithHeader(SaftHeaderInfo header)
@@ -53,6 +55,20 @@ namespace Saft.Bg.Building
         }
 
         /// <inheritdoc />
+        public ISaftDocumentBuilder AddUnitOfMeasure(SaftUnitOfMeasure unitOfMeasure)
+        {
+            _unitsOfMeasure.Add(Guard.NotNull(unitOfMeasure, nameof(unitOfMeasure)));
+            return this;
+        }
+
+        /// <inheritdoc />
+        public ISaftDocumentBuilder AddProduct(SaftProduct product)
+        {
+            _products.Add(Guard.NotNull(product, nameof(product)));
+            return this;
+        }
+
+        /// <inheritdoc />
         public AuditFile Build()
         {
             var header = _header
@@ -66,7 +82,8 @@ namespace Saft.Bg.Building
                 Header = MapHeader(header),
             };
 
-            if (_accounts.Count > 0 || _customers.Count > 0 || _suppliers.Count > 0 || _taxCodes.Count > 0)
+            if (_accounts.Count > 0 || _customers.Count > 0 || _suppliers.Count > 0
+                || _taxCodes.Count > 0 || _unitsOfMeasure.Count > 0 || _products.Count > 0)
             {
                 audit.MasterFilesMonthly = MapMonthlyMasterFiles();
             }
@@ -95,6 +112,29 @@ namespace Saft.Bg.Building
             foreach (var taxCode in _taxCodes)
             {
                 monthly.TaxTable.Add(MapTaxCode(taxCode));
+            }
+
+            foreach (var uom in _unitsOfMeasure)
+            {
+                monthly.UomTable.Add(new UomTableUomTableEntry
+                {
+                    UnitOfMeasure = uom.UnitOfMeasure,
+                    Description = uom.Description,
+                });
+            }
+
+            foreach (var product in _products)
+            {
+                monthly.Products.Add(new ProductsProduct
+                {
+                    ProductCode = product.ProductCode,
+                    GoodsServicesId = product.GoodsServicesId,
+                    ProductGroup = product.ProductGroup,
+                    Description = product.Description,
+                    ProductCommodityCode = product.CommodityCode,
+                    UomBase = product.UnitOfMeasureBase,
+                    UomStandard = product.UnitOfMeasureBase,
+                });
             }
 
             return monthly;

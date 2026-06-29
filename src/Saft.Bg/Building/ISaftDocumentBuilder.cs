@@ -24,6 +24,12 @@ namespace Saft.Bg.Building
         /// <summary>Adds a tax code to the monthly tax table. Returns the same builder.</summary>
         ISaftDocumentBuilder AddTaxCode(SaftTaxCode taxCode);
 
+        /// <summary>Adds a unit of measure to the monthly UOM table. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddUnitOfMeasure(SaftUnitOfMeasure unitOfMeasure);
+
+        /// <summary>Adds a product to the monthly products table. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddProduct(SaftProduct product);
+
         /// <summary>Produces the assembled audit file.</summary>
         AuditFile Build();
     }
