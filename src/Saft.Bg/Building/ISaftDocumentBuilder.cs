@@ -42,6 +42,9 @@ namespace Saft.Bg.Building
         /// <summary>Adds a purchase invoice to the monthly source documents. Returns the same builder.</summary>
         ISaftDocumentBuilder AddPurchaseInvoice(SaftInvoice invoice);
 
+        /// <summary>Adds a payment to the monthly source documents. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddPayment(SaftPayment payment);
+
         /// <summary>Produces the assembled audit file.</summary>
         AuditFile Build();
     }

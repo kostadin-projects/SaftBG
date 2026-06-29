@@ -25,9 +25,10 @@ Early spike. The core read / validate / write pipeline is proven against the off
   `AddUnitOfMeasure`/`AddProduct`)
 - ✅ **GeneralLedgerEntries** (`AddJournal`, with per-line tax) — library computes the control totals
   (NumberOfEntries / TotalDebit / TotalCredit); and **CorrespondingAccountsReport** (`AddCorrespondingAccount`)
-- ✅ A full Monthly document validates **except** the SourceDocumentsMonthly section — i.e. all six
-  master tables + GL entries + corresponding-accounts report are schema-valid together
-- ⏭️ Final section: SourceDocumentsMonthly (sales/purchase invoices, payments) → first fully valid Monthly file
+- ✅ **SourceDocumentsMonthly** — sales invoices, purchase invoices and payments (`AddSalesInvoice` /
+  `AddPurchaseInvoice` / `AddPayment`), with computed document/section totals
+- ✅ **A complete Monthly document is fully schema-valid, built from scratch** — six master tables +
+  GL entries + corresponding-accounts report + source documents, validated against the official NRA XSD
 
 ### Key finding: the BG SAF-T schema is very strict
 

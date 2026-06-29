@@ -91,14 +91,24 @@ public sealed class MonthlyDocumentTests
                     new SaftInvoiceLine("1", "601", "P-1", "Материали", "1",
                         2m, "бр", 50m, 100m, "ДДС", "1", 20m),
                 }))
+            .AddPayment(new SaftPayment(
+                paymentRefNo: "PAY-1",
+                transactionId: "T1",
+                paymentMethod: "BANK",
+                paymentDate: new DateTime(2026, 1, 16),
+                sourceId: "AcmeERP",
+                accountId: "501",
+                amount: 120m,
+                isDebit: true,
+                description: "Плащане по фактура 1003"))
             .Build();
     }
 
     [Fact]
-    public void Monthly_document_is_valid_except_payments()
+    public void Full_monthly_document_is_schema_valid()
     {
-        // Six master tables + GL entries + corresponding-accounts report + sales & purchase invoices.
-        // The only remaining schema gap is the Payments section (modelled in the next step).
+        // A complete Monthly document: six master tables + GL entries + corresponding-accounts
+        // report + source documents (sales invoice, purchase invoice, payment). Must be fully valid.
         AuditFile audit = BuildFullMonthly();
 
         var serializer = new XmlSaftSerializer();
@@ -108,18 +118,14 @@ public sealed class MonthlyDocumentTests
 
         var result = XsdSaftValidator.FromSchemaFile(TestPaths.Xsd).Validate(stream);
 
-        var unexpected = result.Errors
-            .Where(e => !e.Message.Contains("Payment"))
-            .ToList();
-
-        foreach (var e in unexpected)
+        foreach (var e in result.Errors)
         {
             _output.WriteLine(e.ToString());
         }
 
         Assert.True(
-            unexpected.Count == 0,
-            $"Unexpected (non-Payments) schema error(s): {unexpected.Count}; first: " +
-            (unexpected.FirstOrDefault()?.ToString() ?? "<none>"));
+            result.IsValid,
+            $"Full monthly document had {result.Errors.Count} schema error(s); first: " +
+            (result.Errors.FirstOrDefault()?.ToString() ?? "<none>"));
     }
 }

@@ -23,6 +23,7 @@ namespace Saft.Bg.Building
         private readonly List<SaftCorrespondingAccount> _correspondingAccounts = new List<SaftCorrespondingAccount>();
         private readonly List<SaftInvoice> _salesInvoices = new List<SaftInvoice>();
         private readonly List<SaftInvoice> _purchaseInvoices = new List<SaftInvoice>();
+        private readonly List<SaftPayment> _payments = new List<SaftPayment>();
 
         private const string DefaultCurrency = "EUR";
 
@@ -104,6 +105,13 @@ namespace Saft.Bg.Building
         }
 
         /// <inheritdoc />
+        public ISaftDocumentBuilder AddPayment(SaftPayment payment)
+        {
+            _payments.Add(Guard.NotNull(payment, nameof(payment)));
+            return this;
+        }
+
+        /// <inheritdoc />
         public AuditFile Build()
         {
             var header = _header
@@ -133,12 +141,67 @@ namespace Saft.Bg.Building
                 audit.CorrespondingAccountsReport.Add(MapCorrespondingAccount(correspondingAccount, header));
             }
 
-            if (_salesInvoices.Count > 0 || _purchaseInvoices.Count > 0)
+            if (_salesInvoices.Count > 0 || _purchaseInvoices.Count > 0 || _payments.Count > 0)
             {
                 audit.SourceDocumentsMonthly = MapSourceDocuments(header);
             }
 
             return audit;
+        }
+
+        private Payments MapPayments()
+        {
+            var payments = new Payments
+            {
+                NumberOfEntries = _payments.Count.ToString(CultureInfo.InvariantCulture),
+                TotalDebit = _payments.Where(p => p.IsDebit).Sum(p => p.Amount),
+                TotalCredit = _payments.Where(p => !p.IsDebit).Sum(p => p.Amount),
+            };
+            foreach (var payment in _payments)
+            {
+                payments.Payment.Add(MapPayment(payment));
+            }
+
+            return payments;
+        }
+
+        private static PaymentsPayment MapPayment(SaftPayment p)
+        {
+            var payment = new PaymentsPayment
+            {
+                PaymentRefNo = p.PaymentRefNo,
+                Period = p.PaymentDate.Month.ToString(CultureInfo.InvariantCulture),
+                PeriodYear = p.PaymentDate.Year.ToString(CultureInfo.InvariantCulture),
+                TransactionId = p.TransactionId,
+                TransactionDate = p.PaymentDate,
+                PaymentMethod = p.PaymentMethod,
+                Description = p.Description,
+                BatchId = "0",
+                SystemId = p.PaymentRefNo,
+                SourceId = p.SourceId,
+            };
+
+            var line = new PaymentsPaymentPaymentLine
+            {
+                LineNumber = "1",
+                SourceDocumentId = p.SourceId,
+                AccountId = p.AccountId,
+                CustomerId = string.Empty,
+                SupplierId = string.Empty,
+                Description = p.Description,
+                PaymentLineAmount = MapAmount(p.Amount),
+                DebitCreditIndicator = p.IsDebit
+                    ? PaymentsPaymentPaymentLineDebitCreditIndicator.D
+                    : PaymentsPaymentPaymentLineDebitCreditIndicator.C,
+            };
+            line.TaxInformation.Add(new TaxInformationStructure
+            {
+                TaxType = p.TaxType,
+                TaxCode = p.TaxCode,
+                TaxAmount = MapAmount(p.TaxAmount),
+            });
+            payment.PaymentLine.Add(line);
+            return payment;
         }
 
         private SourceDocumentsMonthly MapSourceDocuments(SaftHeaderInfo header)
@@ -165,10 +228,10 @@ namespace Saft.Bg.Building
                 purchases.Invoice.Add(MapInvoice(invoice, header));
             }
 
-            // NOTE: the Payments section is also schema-required; modelled in a later step.
             return new SourceDocumentsMonthly
             {
                 SalesInvoices = sales,
+                Payments = MapPayments(),
                 PurchaseInvoices = purchases,
             };
         }
