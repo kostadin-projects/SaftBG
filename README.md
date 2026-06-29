@@ -23,8 +23,9 @@ Early spike. The core read / validate / write pipeline is proven against the off
 - ✅ **All six Monthly master-file tables** build schema-valid: GeneralLedgerAccounts, Customers,
   Suppliers, TaxTable, UOMTable, Products (`AddAccount`/`AddCustomer`/`AddSupplier`/`AddTaxCode`/
   `AddUnitOfMeasure`/`AddProduct`)
-- ⏭️ Next: GeneralLedgerEntries + SourceDocumentsMonthly + CorrespondingAccountsReport →
-  first fully valid Monthly file
+- ✅ **GeneralLedgerEntries** section (`AddJournal` / `SaftJournal` → entries → debit/credit lines) —
+  the library computes the control totals (NumberOfEntries / TotalDebit / TotalCredit)
+- ⏭️ Next: SourceDocumentsMonthly + CorrespondingAccountsReport → first fully valid Monthly file
 
 ### Key finding: the BG SAF-T schema is very strict
 

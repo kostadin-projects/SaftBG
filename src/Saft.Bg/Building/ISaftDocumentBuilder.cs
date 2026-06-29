@@ -30,6 +30,9 @@ namespace Saft.Bg.Building
         /// <summary>Adds a product to the monthly products table. Returns the same builder.</summary>
         ISaftDocumentBuilder AddProduct(SaftProduct product);
 
+        /// <summary>Adds a general-ledger journal (with its entries) to the monthly document. Returns the same builder.</summary>
+        ISaftDocumentBuilder AddJournal(SaftJournal journal);
+
         /// <summary>Produces the assembled audit file.</summary>
         AuditFile Build();
     }

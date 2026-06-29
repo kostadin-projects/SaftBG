@@ -18,6 +18,9 @@ namespace Saft.Bg.Building
         private readonly List<SaftTaxCode> _taxCodes = new List<SaftTaxCode>();
         private readonly List<SaftUnitOfMeasure> _unitsOfMeasure = new List<SaftUnitOfMeasure>();
         private readonly List<SaftProduct> _products = new List<SaftProduct>();
+        private readonly List<SaftJournal> _journals = new List<SaftJournal>();
+
+        private const string DefaultCurrency = "EUR";
 
         /// <inheritdoc />
         public ISaftDocumentBuilder WithHeader(SaftHeaderInfo header)
@@ -69,6 +72,13 @@ namespace Saft.Bg.Building
         }
 
         /// <inheritdoc />
+        public ISaftDocumentBuilder AddJournal(SaftJournal journal)
+        {
+            _journals.Add(Guard.NotNull(journal, nameof(journal)));
+            return this;
+        }
+
+        /// <inheritdoc />
         public AuditFile Build()
         {
             var header = _header
@@ -88,7 +98,101 @@ namespace Saft.Bg.Building
                 audit.MasterFilesMonthly = MapMonthlyMasterFiles();
             }
 
+            if (_journals.Count > 0)
+            {
+                audit.GeneralLedgerEntries = MapGeneralLedgerEntries();
+            }
+
             return audit;
+        }
+
+        private GeneralLedgerEntries MapGeneralLedgerEntries()
+        {
+            var entries = new GeneralLedgerEntries();
+
+            int numberOfEntries = 0;
+            decimal totalDebit = 0m;
+            decimal totalCredit = 0m;
+
+            foreach (var journal in _journals)
+            {
+                var mappedJournal = new GeneralLedgerEntriesJournal
+                {
+                    JournalId = journal.JournalId,
+                    Description = journal.Description,
+                    Type = journal.Type,
+                };
+
+                foreach (var entry in journal.Entries)
+                {
+                    numberOfEntries++;
+                    mappedJournal.Transaction.Add(MapTransaction(entry));
+                    foreach (var line in entry.Lines)
+                    {
+                        totalDebit += line.Debit;
+                        totalCredit += line.Credit;
+                    }
+                }
+
+                entries.Journal.Add(mappedJournal);
+            }
+
+            // Control totals computed from the data (the library guarantees they reconcile).
+            entries.NumberOfEntries = numberOfEntries.ToString(CultureInfo.InvariantCulture);
+            entries.TotalDebit = totalDebit;
+            entries.TotalCredit = totalCredit;
+            return entries;
+        }
+
+        private static GeneralLedgerEntriesJournalTransaction MapTransaction(SaftJournalEntry e)
+        {
+            var transaction = new GeneralLedgerEntriesJournalTransaction
+            {
+                TransactionId = e.TransactionId,
+                Period = e.TransactionDate.Month.ToString(CultureInfo.InvariantCulture),
+                PeriodYear = e.TransactionDate.Year.ToString(CultureInfo.InvariantCulture),
+                TransactionDate = e.TransactionDate,
+                SourceId = e.SourceId,
+                Description = e.Description,
+            };
+
+            foreach (var line in e.Lines)
+            {
+                transaction.TransactionLine.Add(MapTransactionLine(line));
+            }
+
+            return transaction;
+        }
+
+        private static GeneralLedgerEntriesJournalTransactionTransactionLine MapTransactionLine(SaftJournalLine line)
+        {
+            var mapped = new GeneralLedgerEntriesJournalTransactionTransactionLine
+            {
+                RecordId = line.RecordId,
+                AccountId = line.AccountId,
+                Description = line.Description,
+            };
+
+            if (line.IsDebit)
+            {
+                mapped.DebitAmount = MapAmount(line.Debit);
+            }
+            else
+            {
+                mapped.CreditAmount = MapAmount(line.Credit);
+            }
+
+            return mapped;
+        }
+
+        private static AmountStructure MapAmount(decimal amount)
+        {
+            return new AmountStructure
+            {
+                Amount = amount,
+                CurrencyCode = DefaultCurrency,
+                CurrencyAmount = amount,
+            };
         }
 
         private MasterFilesMonthly MapMonthlyMasterFiles()
