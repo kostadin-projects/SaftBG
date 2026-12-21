@@ -38,8 +38,8 @@ Building/     Vendor-facing input model (SaftAccount, SaftCustomer, SaftInvoice,
               ISaftDocumentBuilder / SaftDocumentBuilder that assembles a schema-valid AuditFile
               from that simple input. This is the primary public API surface for consumers.
 Nomenclatures/ Embedded NRA reference data (chart-of-accounts taxonomy, invoice types, VAT tax
-              types, payment methods) with lookup + validation (e.g. IsKnown(code)). This is the
-              domain moat — the taxonomies aren't in the XSD itself.
+              types, payment methods) with lookup + validation (e.g. IsKnown(code)). These
+              taxonomies aren't in the XSD itself.
 Serialization/ ISaftReader / ISaftWriter ports; XmlSaftSerializer is the XmlSerializer-based
               implementation reading/writing AuditFile <-> XML.
 Validation/   ISaftValidator port with two interchangeable strategies:
@@ -68,8 +68,7 @@ a new one.
 The binding NRA spec lives under `spec/official-V_1.0.2/` (XSD, three official sample XML files,
 structure definition spreadsheet, format/reporting PDF). See `spec/README.md` for details and
 re-download instructions — **the spec has changed multiple times in ~7 months**, so re-check
-nra.bg before a release. `spec/reference-g-vvv-2023/` is an older, non-authoritative 3rd-party
-reference schema kept only for cross-reference — never build against it.
+nra.bg before a release.
 
 Tests locate these spec files via `TestPaths` (`tests/Saft.Bg.Tests/TestPaths.cs`), which walks up
 from the test runner's working directory to find `Saft.Bg.sln` and resolves paths relative to the

@@ -3,23 +3,24 @@
 Embeddable .NET library to **generate and validate Bulgarian SAF-T** (НАП — Standard Audit File for Tax)
 documents against the official NRA schema **V_1.0.2**.
 
-Targeted at ERP / accounting software vendors and software houses that must add SAF-T reporting for the
-2026–2030 rollout (see `spec/`).
+Intended for ERP and accounting software that needs to produce SAF-T reports for Bulgaria's 2026–2030
+rollout (see `spec/`).
 
 ## Status
 
-Early spike. The core read / validate / write pipeline is proven against the official NRA samples:
+Early stage (`0.1.0-alpha`). The core read / validate / write pipeline is tested against the official
+NRA samples:
 
 - ✅ Official XSD **V_1.0.2** loads and compiles (1198 type/element definitions)
 - ✅ All three official sample files (Monthly / Annual / OnDemand) are schema-valid
 - ✅ Strongly-typed models (generated from the XSD) deserialize a real NRA sample
 - ✅ **Round-trip**: model → serialized XML stays schema-valid
-- ✅ Clean vendor-facing **builder** (`SaftDocumentBuilder`) assembles a **fully schema-valid Header**
+- ✅ A simple **builder** API (`SaftDocumentBuilder`) assembles a **fully schema-valid Header**
   from simple input (validator-driven; the complete strict Header block validates)
 - ✅ **First fully schema-valid SAF-T file built from scratch** (Annual document: fixed assets +
   asset transactions) — proves the end-to-end generate path
 - ✅ **Monthly chart-of-accounts** builder section (`AddAccount` / `SaftAccount`) — the schema-valid
-  `GeneralLedgerAccounts` block, including the NRA grouping nomenclature mapping (the core domain value)
+  `GeneralLedgerAccounts` block, including the mapping to the NRA account grouping codes
 - ✅ **All six Monthly master-file tables** build schema-valid: GeneralLedgerAccounts, Customers,
   Suppliers, TaxTable, UOMTable, Products (`AddAccount`/`AddCustomer`/`AddSupplier`/`AddTaxCode`/
   `AddUnitOfMeasure`/`AddProduct`)
@@ -29,7 +30,7 @@ Early spike. The core read / validate / write pipeline is proven against the off
   `AddPurchaseInvoice` / `AddPayment`), with computed document/section totals
 - ✅ **A complete Monthly document is fully schema-valid, built from scratch** — six master tables +
   GL entries + corresponding-accounts report + source documents, validated against the official NRA XSD
-- ✅ **NRA nomenclatures** (the domain moat): the standardized chart-of-accounts taxonomy (360 codes,
+- ✅ **NRA nomenclatures**: the standardized chart-of-accounts taxonomy (360 codes,
   embedded from the official НАП data) plus invoice-type and VAT tax-type code lists, with validation —
   e.g. an `Account` is rejected if its `GroupingCode` is not a known NRA account
 
@@ -38,9 +39,9 @@ Early spike. The core read / validate / write pipeline is proven against the off
 Most elements are mandatory (`minOccurs=1`), even where empty values are allowed, and the generated
 `[Required]` annotations under-report this — the **XSD validator is the source of truth**. A valid file
 needs the full `Header` block **and** a populated `MasterFiles` section (≥1 `Account`, `Customer`,
-`Supplier`, `TaxTableEntry`, `UOMTableEntry`, `Product`) plus GL entries. This raises the build-out effort
-— and the product value, since vendors will not want to hand-assemble this. The next phase grows the
-builder section-by-section, driven by the validator.
+`Supplier`, `TaxTableEntry`, `UOMTableEntry`, `Product`) plus GL entries. `SaftDocumentBuilder` fills in these
+required sections from simple input, so callers don't have to assemble the XML structure by hand. Each
+section is added and tested against the official XSD before the next one.
 
 ## Target frameworks
 
